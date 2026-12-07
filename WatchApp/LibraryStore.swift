@@ -120,11 +120,11 @@ final class LibraryStore: ObservableObject {
             var ids = Set<String>()
             for page in decoded.pages {
                 guard page.sounds.count <= 6 else {
-                    throw WristReactError.invalidManifest("Page “\\(page.name)” has more than six sounds.")
+                    throw WristReactError.invalidManifest("Page “\(page.name)” has more than six sounds.")
                 }
                 for sound in page.sounds {
                     guard ids.insert(sound.id).inserted else {
-                        throw WristReactError.invalidManifest("Duplicate sound ID: \\(sound.id).")
+                        throw WristReactError.invalidManifest("Duplicate sound ID: \(sound.id).")
                     }
                     guard GitHubClient.isSafeAssetPath(sound.audio),
                           GitHubClient.isSafeAssetPath(sound.icon) else {
@@ -134,7 +134,7 @@ final class LibraryStore: ObservableObject {
             }
 
             try FileManager.default.createDirectory(at: libraryFolder, withIntermediateDirectories: true)
-            let allSounds = decoded.pages.flatMap(\\.sounds)
+            let allSounds = decoded.pages.flatMap(\.sounds)
             let total = allSounds.count * 2
             var completed = 0
 
@@ -154,7 +154,7 @@ final class LibraryStore: ObservableObject {
                     )
                     try assetData.write(to: destination, options: .atomic)
                     completed += 1
-                    status = total == 0 ? "Finishing…" : "Downloading \\(completed)/\\(total)"
+                    status = total == 0 ? "Finishing…" : "Downloading \(completed)/\(total)"
                 }
             }
 
@@ -162,7 +162,7 @@ final class LibraryStore: ObservableObject {
             library = decoded
             lastSynced = Date()
             defaults.set(lastSynced, forKey: "library.lastSynced")
-            status = "\\(decoded.name) · Synced"
+            status = "\(decoded.name) · Synced"
         } catch {
             errorMessage = error.localizedDescription
             status = library == nil ? "Built-in sounds available · Sync failed" : "Sync failed"
@@ -183,6 +183,6 @@ final class LibraryStore: ObservableObject {
             return
         }
         library = decoded
-        status = "\\(decoded.name) · Offline"
+        status = "\(decoded.name) · Offline"
     }
 }
