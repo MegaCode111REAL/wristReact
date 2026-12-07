@@ -4,6 +4,9 @@ A watch-only Apple Watch soundboard powered by GitHub repositories.
 
 ## Features
 
+- Built-in wristReact Classics soundboard available immediately on first launch, with no account, repository or internet connection required.
+- Three built-in pages: Reactions, Chaos and Misc, including Bruh, Oh My God, What the Hell, Hee Hee, Alarm, Brain Fart, Oof, Gasp, Laugh, Dramatic, Victory, Fail and more.
+- Built-in spoken clips are generated on-device with Apple's speech synthesis, with tuned pitch and speed; no third-party sound files are bundled.
 - Native SwiftUI Apple Watch app with a 2-column × 3-row sound grid.
 - Swipe between sound pages.
 - Download sounds and PNG icons directly to the watch.
@@ -38,10 +41,11 @@ Each page contains up to six sounds. The watch lays them out in two columns and 
 ## Using the watch app
 
 1. Install wristReact on the Apple Watch.
-2. Open Settings inside wristReact.
-3. Enter a public repository as owner/repository.
-4. Optionally enter a GitHub fine-grained personal access token for a private repository. Grant only Contents: read for that repository.
-5. Tap Sync. Once downloaded, your personal sounds work offline.
+2. The built-in Classics soundboard is ready immediately. You can play it without configuring anything.
+3. To use your own library, open Settings inside wristReact.
+4. Enter a public repository as owner/repository.
+5. Optionally enter a GitHub fine-grained personal access token for a private repository. Grant only Contents: read for that repository.
+6. Tap Sync. Once downloaded, your personal sounds work offline.
 
 The app does not require an iPhone companion app. It uses watchOS networking directly.
 
@@ -53,7 +57,7 @@ The app does not require an iPhone companion app. It uses watchOS networking dir
 4. Open watchOS widget/complication customisation and add the matching **Favourite Sound 1–6** widget.
 5. In wristReact Settings → Favourite widgets, adjust **Widget playback volume** (the setting key is widget_play_vol).
 
-Each slot is its own widget, so you can add any combination of your six favourites to supported watch faces. The widget itself displays the sound's actual custom icon and name. Tapping it opens the watch app, plays the locally stored audio at the configured widget volume, and navigates to that sound's page.
+Each slot is its own widget, so you can add any combination of your six favourites to supported watch faces. The widget itself displays the sound's actual custom icon and name. Tapping it opens the watch app, plays the locally stored audio at the configured widget volume, and navigates to that sound's page. Built-in favourites use a standard waveform widget icon and are spoken by the watch when tapped.
 
 The watch app and widget extension share their favourite metadata and icon files through the group.com.megacode111real.wristreact App Group. The App Group entitlement must be enabled for both targets in the Apple Developer account and in the provisioning profile when signing for a physical watch. WidgetKit controls when timelines refresh; wristReact requests an immediate refresh after a favourite is changed.
 
