@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @EnvironmentObject private var library: LibraryStore
+    @EnvironmentObject private var favoriteSounds: FavoriteSoundStore
     @State private var repository = ""
     @State private var branch = "main"
     @State private var token = ""
@@ -21,6 +22,51 @@ struct SettingsView: View {
                 Text("Public repositories need no token. For a private repository, use a fine-grained token with Contents: Read access to this repository only.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+            }
+
+            Section("Favourite widgets") {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack {
+                        Text("Widget playback volume")
+                        Spacer()
+                        Text("\(Int(favoriteSounds.widgetPlayVolume * 100))%")
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    Slider(value: $favoriteSounds.widgetPlayVolume, in: 0...1, step: 0.05)
+                    Text("Saved as widget_play_vol. This controls the playback volume used when you tap a favourite widget.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+
+                ForEach(1...6, id: \.self) { slot in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Favourite \(slot)")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                            Text(favoriteSounds.favorite(for: slot)?.name ?? "Not set")
+                                .font(.body)
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: 4)
+                        if favoriteSounds.favorite(for: slot) != nil {
+                            Button("Clear", role: .destructive) {
+                                favoriteSounds.removeFavorite(slot: slot)
+                            }
+                            .font(.caption2)
+                        }
+                    }
+                }
+
+                Text("To assign a sound, return to its soundboard tile, press and hold it, then choose Set as Favourite.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                if let error = favoriteSounds.errorMessage {
+                    Text(error)
+                        .font(.caption2)
+                        .foregroundStyle(.red)
+                }
             }
 
             Section {
