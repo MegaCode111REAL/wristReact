@@ -33,6 +33,9 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
+      - name: List generated schemes
+        run: xcodebuild -list -project wristReact.xcodeproj
+
       - name: Build watchOS app
         run: |
           xcodebuild \
