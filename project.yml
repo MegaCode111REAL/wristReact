@@ -40,12 +40,20 @@ targets:
         INFOPLIST_KEY_WKWatchKitApp: YES
         INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: YES
         INFOPLIST_KEY_CFBundleDisplayName: wristReact
-        INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsArbitraryLoads: NO
 
 schemes:
   wristReact:
     build:
       targets:
-        wristReact: all
+        wristReact Watch App: all
     run:
       config: Debug
+    archive:
+      config: Release
+
+  wristReact Package:
+    build:
+      targets:
+        wristReact: all
+    archive:
+      config: Release
