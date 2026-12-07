@@ -17,6 +17,11 @@ final class LibraryStore: ObservableObject {
 
     var pages: [SoundPage] { library?.pages ?? [] }
     var libraryName: String { library?.name ?? "wristReact" }
+    var shouldAutoSync: Bool {
+        guard !repositoryInput.isEmpty else { return false }
+        guard let lastSynced else { return true }
+        return Date().timeIntervalSince(lastSynced) > 6 * 60 * 60
+    }
 
     init() {
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -28,8 +33,15 @@ final class LibraryStore: ObservableObject {
     }
 
     func configure(repository: String, branch: String, token: String) {
-        repositoryInput = repository.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.branch = branch.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "main" : branch.trimmingCharacters(in: .whitespacesAndNewlines)
+        let newRepository = repository.trimmingCharacters(in: .whitespacesAndNewlines)
+        let newBranch = branch.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "main" : branch.trimmingCharacters(in: .whitespacesAndNewlines)
+        if newRepository != repositoryInput || newBranch != self.branch {
+            library = nil
+            lastSynced = nil
+            defaults.removeObject(forKey: "library.lastSynced")
+        }
+        repositoryInput = newRepository
+        self.branch = newBranch
         self.token = token.trimmingCharacters(in: .whitespacesAndNewlines)
         defaults.set(repositoryInput, forKey: "library.repository")
         defaults.set(self.branch, forKey: "library.branch")
@@ -54,7 +66,7 @@ final class LibraryStore: ObservableObject {
         defer { isSyncing = false }
 
         do {
-            let data = try await GitHubClient.fetchManifest(
+            let manifestData = try await GitHubClient.fetchManifest(
                 owner: owner,
                 repository: repository,
                 branch: branch,
@@ -62,7 +74,7 @@ final class LibraryStore: ObservableObject {
             )
             let decoded: SoundLibrary
             do {
-                decoded = try JSONDecoder().decode(SoundLibrary.self, from: data)
+                decoded = try JSONDecoder().decode(SoundLibrary.self, from: manifestData)
             } catch {
                 throw WristReactError.invalidManifest(error.localizedDescription)
             }
@@ -98,7 +110,7 @@ final class LibraryStore: ObservableObject {
 
             for sound in allSounds {
                 for assetPath in [sound.audio, sound.icon] {
-                    let data = try await GitHubClient.downloadAsset(
+                    let assetData = try await GitHubClient.downloadAsset(
                         path: assetPath,
                         owner: owner,
                         repository: repository,
@@ -110,13 +122,13 @@ final class LibraryStore: ObservableObject {
                         at: destination.deletingLastPathComponent(),
                         withIntermediateDirectories: true
                     )
-                    try data.write(to: destination, options: .atomic)
+                    try assetData.write(to: destination, options: .atomic)
                     completed += 1
                     status = total == 0 ? "Finishing…" : "Downloading \(completed)/\(total)"
                 }
             }
 
-            try data.write(to: libraryFolder.appendingPathComponent("sounds.json"), options: .atomic)
+            try manifestData.write(to: libraryFolder.appendingPathComponent("sounds.json"), options: .atomic)
             library = decoded
             lastSynced = Date()
             defaults.set(lastSynced, forKey: "library.lastSynced")
@@ -130,13 +142,6 @@ final class LibraryStore: ObservableObject {
     func localURL(for path: String) throws -> URL {
         guard GitHubClient.isSafeAssetPath(path) else { throw WristReactError.invalidAssetPath }
         return libraryFolder.appendingPathComponent(path)
-    }
-
-    func isDownloaded(_ sound: SoundItem) -> Bool {
-        guard let audioURL = try? localURL(for: sound.audio),
-              let iconURL = try? localURL(for: sound.icon) else { return false }
-        return FileManager.default.fileExists(atPath: audioURL.path)
-            && FileManager.default.fileExists(atPath: iconURL.path)
     }
 
     private func loadCachedLibrary() {
