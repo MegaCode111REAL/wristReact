@@ -1,0 +1,51 @@
+name: wristReact
+options:
+  xcodeVersion: "16.0"
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+  bundleIdPrefix: com.megacode111real
+  createIntermediateGroups: true
+
+targets:
+  wristReact:
+    type: application
+    platform: iOS
+    sources: []
+    dependencies:
+      - target: wristReact Watch App
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.megacode111real.wristreact
+        PRODUCT_NAME: wristReact
+        SKIP_INSTALL: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+
+  wristReact Watch App:
+    type: application
+    platform: watchOS
+    sources:
+      - path: WatchApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.megacode111real.wristreact.watchkitapp
+        PRODUCT_NAME: wristReact
+        TARGETED_DEVICE_FAMILY: "4"
+        WATCHOS_DEPLOYMENT_TARGET: "10.0"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_WKWatchOnly: YES
+        INFOPLIST_KEY_WKWatchKitApp: YES
+        INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: YES
+        INFOPLIST_KEY_CFBundleDisplayName: wristReact
+        INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsArbitraryLoads: NO
+
+schemes:
+  wristReact:
+    build:
+      targets:
+        wristReact: all
+    run:
+      config: Debug
