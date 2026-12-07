@@ -14,6 +14,9 @@ struct RootView: View {
             if library.shouldAutoSync {
                 await library.sync()
             }
+            if selectedPageID == nil {
+                selectedPageID = library.pages.first?.id
+            }
         }
         .onOpenURL { url in
             guard url.scheme == "wristreact",
@@ -21,7 +24,7 @@ struct RootView: View {
                   let slot = Int(url.pathComponents.last ?? ""),
                   (1...6).contains(slot) else { return }
             Task {
-                if library.pages.isEmpty {
+                if library.pages.isEmpty && !library.repositoryInput.isEmpty {
                     await library.sync()
                 }
                 guard let favorite = favoriteSounds.favorite(for: slot) else { return }
@@ -31,6 +34,10 @@ struct RootView: View {
                 }
                 guard let sound = page.sounds.first(where: { $0.id == favorite.id }) else { return }
                 selectedPageID = page.id
+                if sound.audio.hasPrefix("builtin:") {
+                    audio.playBuiltIn(audioPath: sound.audio, id: sound.id, volume: favoriteSounds.widgetPlayVolume)
+                    return
+                }
                 do {
                     let fileURL = try library.localURL(for: sound.audio)
                     guard FileManager.default.fileExists(atPath: fileURL.path) else {
