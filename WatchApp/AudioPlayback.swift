@@ -19,11 +19,12 @@ final class AudioPlayback: ObservableObject {
         }
     }
 
-    func playLocal(url: URL, id: String) {
+    func playLocal(url: URL, id: String, volume: Double = 1) {
         stop()
         prepareAudioSession()
         do {
             localPlayer = try AVAudioPlayer(contentsOf: url)
+            localPlayer?.volume = Float(min(1, max(0, volume)))
             localPlayer?.prepareToPlay()
             guard localPlayer?.play() == true else {
                 playbackError = "The watch couldn't start this sound."
