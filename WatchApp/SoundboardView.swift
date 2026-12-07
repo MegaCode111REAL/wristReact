@@ -21,14 +21,6 @@ struct SoundboardView: View {
         }
         .navigationTitle(library.libraryName)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                NavigationLink {
-                    MyInstantsView()
-                } label: {
-                    Image(systemName: "waveform.badge.magnifyingglass")
-                }
-                .accessibilityLabel("MyInstants")
-            }
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {
                     SettingsView()
@@ -62,13 +54,10 @@ struct SoundboardView: View {
             if library.isSyncing {
                 ProgressView()
             } else {
-                Button("Connect a library") {
-                    WKInterfaceDevice.current().play(.click)
-                }
-                .buttonStyle(.borderedProminent)
-                NavigationLink("Settings") {
+                NavigationLink("Connect a library") {
                     SettingsView()
                 }
+                .buttonStyle(.borderedProminent)
             }
             if let error = library.errorMessage {
                 Text(error)
@@ -124,7 +113,7 @@ private struct SoundTile: View {
                 }
                 audio.playLocal(url: url, id: sound.id)
             } catch {
-                // The alert is shown by the parent for playback errors.
+                audio.showError(error.localizedDescription)
                 WKInterfaceDevice.current().play(.failure)
             }
         } label: {
