@@ -128,6 +128,14 @@ private struct FavoriteWidgetView: View {
 struct FavoriteSoundWidget: Widget {
     let slot: Int
 
+    init() {
+        self.slot = 1
+    }
+
+    init(slot: Int) {
+        self.slot = slot
+    }
+
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "wristReact.favorite.\(slot)", provider: FavoriteProvider(slot: slot)) { entry in
             FavoriteWidgetView(entry: entry)
