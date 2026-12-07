@@ -8,6 +8,9 @@ A watch-only Apple Watch soundboard powered by GitHub repositories.
 - Swipe between sound pages.
 - Download sounds and PNG icons directly to the watch.
 - Offline playback for your own GitHub library.
+- Six dedicated favourite-sound widgets, each showing its saved sound name and custom icon.
+- Tapping a favourite widget opens wristReact, plays that sound at the configured widget volume, and selects the page containing it.
+- Favourite widgets support circular and rectangular watchOS complication families.
 - Public repositories work without a GitHub token; private repositories accept a fine-grained token.
 - Browser-based editor for managing pages, sounds, audio uploads and icons.
 - SVG icons are converted to PNG by the editor so the watch can render them without a web view.
@@ -16,6 +19,8 @@ A watch-only Apple Watch soundboard powered by GitHub repositories.
 
 ```text
 WatchApp/                 Native watchOS app source
+WidgetExtension/          watchOS WidgetKit extension
+Shared/                   Data shared by the app and widgets
 web-editor/               Browser-based GitHub library editor
 sample-library/           Example sound library manifest
 .github/workflows/        watchOS build and editor deployment workflows
@@ -39,6 +44,18 @@ Each page contains up to six sounds. The watch lays them out in two columns and 
 5. Tap Sync. Once downloaded, your personal sounds work offline.
 
 The app does not require an iPhone companion app. It uses watchOS networking directly.
+
+## Favourite sound widgets
+
+1. Open a soundboard page.
+2. Press and hold a sound tile.
+3. Choose **Set as Favourite**, then choose slot 1–6.
+4. Open watchOS widget/complication customisation and add the matching **Favourite Sound 1–6** widget.
+5. In wristReact Settings → Favourite widgets, adjust **Widget playback volume** (the setting key is widget_play_vol).
+
+Each slot is its own widget, so you can add any combination of your six favourites to supported watch faces. The widget itself displays the sound's actual custom icon and name. Tapping it opens the watch app, plays the locally stored audio at the configured widget volume, and navigates to that sound's page.
+
+The watch app and widget extension share their favourite metadata and icon files through the group.com.megacode111real.wristreact App Group. The App Group entitlement must be enabled for both targets in the Apple Developer account and in the provisioning profile when signing for a physical watch. WidgetKit controls when timelines refresh; wristReact requests an immediate refresh after a favourite is changed.
 
 ## Using the web editor
 
