@@ -18,7 +18,7 @@ A watch-only Apple Watch soundboard powered by GitHub repositories.
 WatchApp/                 Native watchOS app source
 web-editor/               Browser-based GitHub library editor
 sample-library/           Example sound library manifest
-.github/workflows/        watchOS build workflow
+.github/workflows/        watchOS build and editor deployment workflows
 project.yml               XcodeGen project definition
 ```
 
@@ -42,7 +42,14 @@ The app does not require an iPhone companion app. It uses watchOS networking dir
 
 ## Using the web editor
 
-Open web-editor/index.html in a browser. To publish it, enable GitHub Pages for this repository using the main branch and the repository root; then visit /web-editor/.
+The editor is deployed by GitHub Actions. One-time setup:
+
+1. Open this repository's Settings → Pages.
+2. Set the build and deployment source to **GitHub Actions**.
+3. Push a change to web-editor/ (or manually run the Deploy wristReact editor workflow).
+4. Open https://megacode111real.github.io/wristReact/.
+
+To edit a library:
 
 1. Enter your library repository and branch.
 2. Create a fine-grained GitHub personal access token with Contents: read and write access to that repository.
