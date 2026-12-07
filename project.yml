@@ -32,6 +32,16 @@ targets:
     dependencies:
       - target: wristReact Widgets
         embed: true
+    info:
+      path: WatchApp/Info.plist
+      properties:
+        WKWatchOnly: true
+        WKWatchKitApp: true
+        WKRunsIndependentlyOfCompanionApp: true
+        CFBundleDisplayName: wristReact
+        CFBundleURLTypes:
+          - CFBundleURLSchemes:
+              - wristreact
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.megacode111real.wristreact.watchkitapp
@@ -39,12 +49,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "4"
         WATCHOS_DEPLOYMENT_TARGET: "10.0"
         SWIFT_VERSION: "5.0"
-        GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_ENTITLEMENTS: WatchApp/wristReact.entitlements
-        INFOPLIST_KEY_WKWatchOnly: YES
-        INFOPLIST_KEY_WKWatchKitApp: YES
-        INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: YES
-        INFOPLIST_KEY_CFBundleDisplayName: wristReact
 
   wristReact Widgets:
     type: app-extension
@@ -52,16 +57,19 @@ targets:
     sources:
       - path: WidgetExtension
       - path: Shared/WidgetFavoriteSnapshot.swift
+    info:
+      path: WidgetExtension/Info.plist
+      properties:
+        CFBundleDisplayName: wristReact Widgets
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.megacode111real.wristreact.watchkitapp.widgets
         PRODUCT_NAME: wristReact Widgets
         WATCHOS_DEPLOYMENT_TARGET: "10.0"
         SWIFT_VERSION: "5.0"
-        GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_ENTITLEMENTS: WidgetExtension/wristReactWidgets.entitlements
-        INFOPLIST_KEY_CFBundleDisplayName: wristReact Widgets
-        INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier: com.apple.widgetkit-extension
 
 schemes:
   wristReact:
