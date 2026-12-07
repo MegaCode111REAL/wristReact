@@ -1,0 +1,54 @@
+name: Build watchOS app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "WatchApp/**"
+      - "project.yml"
+      - ".github/workflows/build-watchos.yml"
+  pull_request:
+    paths:
+      - "WatchApp/**"
+      - "project.yml"
+      - ".github/workflows/build-watchos.yml"
+  workflow_dispatch:
+
+jobs:
+  build-watchos:
+    name: Build wristReact for watchOS Simulator
+    runs-on: macos-15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build watchOS app
+        run: |
+          xcodebuild \
+            -project wristReact.xcodeproj \
+            -scheme wristReact \
+            -destination 'generic/platform=watchOS Simulator' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wristreact-build-logs
+          path: |
+            build/DerivedData/Logs/**
+            ~/Library/Logs/DiagnosticReports/**
+          if-no-files-found: ignore
