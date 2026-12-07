@@ -11,7 +11,7 @@ struct WristReactSoundEntity: AppEntity, Identifiable {
     let audio: String
 
     var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(title: "(name)")
+        DisplayRepresentation(title: "\(name)")
     }
 }
 
@@ -73,9 +73,9 @@ struct WristReactShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: PlayWristReactSoundIntent(),
             phrases: [
-                "Sound \(\\.$sound) in \\(.applicationName)",
-                "Play \(\\.$sound) in \\(.applicationName)",
-                "In \\(.applicationName), sound \(\\.$sound)"
+                "Sound \(\.$sound) in \(.applicationName)",
+                "Play \(\.$sound) in \(.applicationName)",
+                "In \(.applicationName), sound \(\.$sound)"
             ],
             shortTitle: "Play a Sound",
             systemImageName: "waveform"
