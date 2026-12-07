@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0a1020">
+  <title>wristReact Library Editor</title>
+  <style>
+    :root{color-scheme:dark;--bg:#080d19;--panel:#101a2c;--panel2:#14213a;--line:#253754;--text:#eef4ff;--muted:#9aabc6;--blue:#648cff;--blue2:#3e6ce0;--red:#ff7185;--green:#55d6a0}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1b3158 0,transparent 48%),var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    button,input,select{font:inherit}
+    button{cursor:pointer}
+    .shell{width:min(1050px,100% - 32px);margin:0 auto;padding:32px 0 70px}
+    header{display:flex;align-items:center;gap:14px;margin-bottom:28px}
+    .logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#7398ff,#385bc4);display:grid;place-items:center;box-shadow:0 12px 34px #315bd744}
+    .logo svg{width:26px;height:26px}
+    h1{font-size:25px;line-height:1.1;margin:0;letter-spacing:-.7px}
+    .subtitle{color:var(--muted);font-size:13px;margin-top:5px}
+    .pill{margin-left:auto;border:1px solid #31513f;color:#8ce6bb;background:#10251e;padding:5px 10px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.3px}
+    .panel{background:linear-gradient(180deg,#121e33,#0e1728);border:1px solid var(--line);border-radius:18px;padding:21px;box-shadow:0 16px 45px #0003;margin-bottom:18px}
+    .panel h2{font-size:16px;margin:0 0 4px}
+    .hint{font-size:12px;color:var(--muted);margin:0 0 16px}
+    .fields{display:grid;grid-template-columns:1.1fr 1fr 1.4fr auto;gap:10px;align-items:end}
+    label{display:block;font-size:11px;color:#b8c7df;font-weight:700;margin-bottom:6px;letter-spacing:.3px}
+    input,select{width:100%;background:#091222;border:1px solid #2a3d5d;color:var(--text);border-radius:10px;padding:11px 12px;outline:none;min-width:0}
+    input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #648cff22}
+    input::placeholder{color:#657895}
+    .btn{border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:#fff;font-weight:750;white-space:nowrap;transition:.15s}
+    .btn:hover{background:#7a9cff;transform:translateY(-1px)}
+    .btn.secondary{background:#1c2d49;border:1px solid #304768;color:#dce8ff}
+    .btn.ghost{background:transparent;border:1px solid #344965;color:#b9c9e4}
+    .btn.danger{background:#351c2a;border:1px solid #663044;color:#ff9cad}
+    .btn.small{padding:6px 9px;font-size:12px}
+    .status{margin-top:13px;font-size:12px;color:var(--muted);min-height:18px}
+    .status.error{color:#ff91a1}.status.success{color:var(--green)}
+    #workspace{display:none}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 0 13px}
+    .toolbar h2{margin:0;font-size:18px}
+    .toolbar-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .page-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .page{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;min-width:0}
+    .page-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+    .page-head input{font-weight:750;background:#0b1526}
+    .page-head .btn{flex:none}
+    .sound-list{display:grid;gap:8px}
+    .sound-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:9px;background:#0b1526;border:1px solid #1f304a;border-radius:11px;padding:8px}
+    .sound-row img{width:38px;height:38px;object-fit:contain;border-radius:8px;background:#172642}
+    .sound-row input{padding:8px 9px;font-size:13px}
+    .row-actions{display:flex;gap:4px}
+    .empty{padding:15px;text-align:center;color:#7588a6;border:1px dashed #2b3d59;border-radius:10px;font-size:12px}
+    .add-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .add-grid .wide{grid-column:1/-1}
+    .filebox{background:#0a1425;border:1px dashed #3a5072;border-radius:12px;padding:12px}
+    input[type=file]{padding:8px;font-size:12px}
+    .footer-note{font-size:11px;color:#7588a6;margin-top:13px}
+    .hidden{display:none!important}
+    @media(max-width:760px){.fields{grid-template-columns:1fr 1fr}.fields .token{grid-column:1/-1}.fields button{width:100%}.page-list{grid-template-columns:1fr}}
+    @media(max-width:480px){.shell{width:calc(100% - 20px);padding-top:20px}.panel{padding:15px}.fields{grid-template-columns:1fr}.fields .token{grid-column:auto}.toolbar{align-items:flex-start;flex-direction:column}.add-grid{grid-template-columns:1fr}.add-grid .wide{grid-column:auto}.pill{display:none}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>
+      </div>
+      <div>
+        <h1>wristReact</h1>
+        <div class="subtitle">Sound library editor · GitHub-powered · No server required</div>
+      </div>
+      <div class="pill">WATCH LIBRARY</div>
+    </header>
+
+    <section class="panel">
+      <h2>Connect your GitHub repository</h2>
+      <p class="hint">The editor writes your library directly to GitHub. Your token stays in this browser tab and is never saved.</p>
+      <div class="fields">
+        <div>
+          <label for="repo">REPOSITORY</label>
+          <input id="repo" placeholder="owner/repository" autocomplete="off" spellcheck="false">
+        </div>
+        <div>
+          <label for="branch">BRANCH</label>
+          <input id="branch" value="main" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="token">
+          <label for="token">FINE-GRAINED ACCESS TOKEN</label>
+          <input id="token" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
+        </div>
+        <button class="btn" id="connect">Connect</button>
+      </div>
+      <div class="status" id="connectionStatus" role="status">Create a fine-grained token with Contents: Read and write access to this repository.</div>
+    </section>
+
+    <section id="workspace">
+      <div class="toolbar">
+        <div>
+          <h2 id="libraryTitle">Your sound library</h2>
+          <div class="subtitle" id="repoLabel"></div>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn secondary" id="addPage">＋ Add page</button>
+          <button class="btn" id="save">Save changes</button>
+        </div>
+      </div>
+      <div class="page-list" id="pages"></div>
+
+      <section class="panel" style="margin-top:18px">
+        <h2>Add a sound</h2>
+        <p class="hint">Choose an audio file and a PNG or SVG icon. SVG files are converted to PNG before upload so the watch can display them.</p>
+        <form id="addSoundForm">
+          <div class="add-grid">
+            <div>
+              <label for="soundName">SOUND NAME</label>
+              <input id="soundName" maxlength="42" placeholder="e.g. Vine Boom" required>
+            </div>
+            <div>
+              <label for="soundPage">PAGE</label>
+              <select id="soundPage" required></select>
+            </div>
+            <div class="filebox">
+              <label for="audioFile">AUDIO FILE</label>
+              <input id="audioFile" type="file" accept=".mp3,.m4a,.wav,.aac,audio/mpeg,audio/mp4,audio/wav,audio/aac" required>
+            </div>
+            <div class="filebox">
+              <label for="iconFile">ICON (PNG OR SVG)</label>
+              <input id="iconFile" type="file" accept=".png,.svg,image/png,image/svg+xml" required>
+            </div>
+            <div class="wide">
+              <button class="btn" type="submit" id="uploadSound">Upload sound</button>
+              <span class="status" id="uploadStatus" aria-live="polite"></span>
+            </div>
+          </div>
+        </form>
+        <div class="footer-note">Keep each audio file under 20 MB. The Apple Watch stores personal sounds locally for offline playback.</div>
+      </section>
+    </section>
+  </main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let token = "";
+  let owner = "";
+  let repository = "";
+  let branch = "main";
+  let manifest = null;
+  let busy = false;
+
+  function setStatus(message, kind = "") {
+    $("connectionStatus").textContent = message;
+    $("connectionStatus").className = "status " + kind;
+  }
+  function setUploadStatus(message, kind = "") {
+    $("uploadStatus").textContent = message;
+    $("uploadStatus").className = "status " + kind;
+  }
+  function repoParts() {
+    const parts = $("repo").value.trim().split("/");
+    if (parts.length !== 2 || !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37})$/.test(parts[0]) || !/^[A-Za-z0-9_.-]{1,100}$/.test(parts[1])) {
+      throw new Error("Enter a valid repository as owner/name.");
+    }
+    return parts;
+  }
+  function apiURL(path) {
+    return "https://api.github.com/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repository) + path;
+  }
+  async function request(path, options = {}) {
+    const response = await fetch(apiURL(path), {
+      ...options,
+      headers: {
+        "Accept": "application/vnd.github+json",
+        "Authorization": "Bearer " + token,
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...(options.headers || {})
+      }
+    });
+    const text = await response.text();
+    let data = {};
+    try { data = text ? JSON.parse(text) : {}; } catch {}
+    if (!response.ok) {
+      const message = data.message || ("GitHub returned HTTP " + response.status);
+      throw new Error(message);
+    }
+    return data;
+  }
+  function decodeBase64(value) {
+    const binary = atob(value.replace(/\s/g, ""));
+    const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+  function fileBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(",")[1]);
+      reader.onerror = () => reject(new Error("Could not read the selected file."));
+      reader.readAsDataURL(file);
+    });
+  }
+  async function readFile(path) {
+    const data = await request("/contents/" + path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(branch));
+    if (data.encoding !== "base64" || !data.content) throw new Error("GitHub did not return a readable file.");
+    return { text: decodeBase64(data.content), sha: data.sha };
+  }
+  async function writeFile(path, contentBase64, message) {
+    let sha;
+    try {
+      const existing = await request("/contents/" + path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(branch));
+      sha = existing.sha;
+    } catch (error) {
+      if (!String(error.message).includes("Not Found")) throw error;
+    }
+    const body = { message, content: contentBase64, branch };
+    if (sha) body.sha = sha;
+    return request("/contents/" + path.split("/").map(encodeURIComponent).join("/"), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  }
+  function slugify(value) {
+    return value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "sound";
+  }
+  function safePath(value) {
+    return typeof value === "string" && value.length > 0 && !value.startsWith("/") &&
+      !value.includes("\\") && !value.includes(":") &&
+      value.split("/").every(part => part && part !== "." && part !== "..");
+  }
+  function validateManifest() {
+    if (!manifest || manifest.version !== 1 || !Array.isArray(manifest.pages) || !manifest.pages.length) {
+      throw new Error("The library must have version 1 and at least one page.");
+    }
+    const ids = new Set();
+    for (const page of manifest.pages) {
+      if (!page.id || !page.name || !Array.isArray(page.sounds) || page.sounds.length > 6) {
+        throw new Error("Every page needs a name and no more than six sounds.");
+      }
+      for (const sound of page.sounds) {
+        if (!sound.id || !sound.name || !safePath(sound.audio) || !safePath(sound.icon)) {
+          throw new Error("A sound has missing details or an invalid asset path.");
+        }
+        if (ids.has(sound.id)) throw new Error("Duplicate sound ID: " + sound.id);
+        ids.add(sound.id);
+      }
+    }
+  }
+  async function connect() {
+    if (busy) return;
+    try {
+      [owner, repository] = repoParts();
+      branch = $("branch").value.trim() || "main";
+      if (!/^[A-Za-z0-9._/-]{1,120}$/.test(branch) || branch.split("/").includes("..")) {
+        throw new Error("Enter a valid branch name.");
+      }
+      token = $("token").value.trim();
+      if (!token) throw new Error("A fine-grained GitHub token is required to edit a repository.");
+      busy = true;
+      $("connect").disabled = true;
+      setStatus("Checking repository access…");
+      const repoInfo = await request("");
+      if (repoInfo.permissions && repoInfo.permissions.push === false) throw new Error("Your token does not have write access to this repository.");
+      try {
+        const file = await readFile("sounds.json");
+        manifest = JSON.parse(file.text);
+      } catch (error) {
+        if (!String(error.message).includes("Not Found")) throw error;
+        manifest = { version: 1, name: "My wristReact Library", pages: [{ id: "page-1", name: "Sounds", sounds: [] }] };
+        setStatus("No sounds.json found. A new starter library is ready; save it to create the file.", "success");
+      }
+      validateManifest();
+      $("workspace").style.display = "block";
+      $("libraryTitle").textContent = manifest.name || "Your sound library";
+      $("repoLabel").textContent = owner + "/" + repository + " · " + branch;
+      render();
+      if (!$("connectionStatus").classList.contains("success")) setStatus("Connected. Changes are edited locally until you save.", "success");
+    } catch (error) {
+      setStatus(error.message, "error");
+      token = "";
+      $("workspace").style.display = "none";
+    } finally {
+      busy = false;
+      $("connect").disabled = false;
+    }
+  }
+  function render() {
+    $("libraryTitle").textContent = manifest.name || "Your sound library";
+    const pages = $("pages");
+    pages.replaceChildren();
+    manifest.pages.forEach((page, pageIndex) => {
+      const card = document.createElement("article");
+      card.className = "page";
+      const head = document.createElement("div");
+      head.className = "page-head";
+      const name = document.createElement("input");
+      name.value = page.name;
+      name.maxLength = 32;
+      name.setAttribute("aria-label", "Page name");
+      name.addEventListener("input", () => { page.name = name.value; });
+      const removePage = document.createElement("button");
+      removePage.className = "btn danger small";
+      removePage.textContent = "Delete";
+      removePage.addEventListener("click", () => {
+        if (!confirm("Delete the page and remove its sounds from the library?")) return;
+        manifest.pages.splice(pageIndex, 1);
+        if (!manifest.pages.length) manifest.pages.push({ id: "page-" + Date.now(), name: "Sounds", sounds: [] });
+        render();
+      });
+      head.append(name, removePage);
+      const list = document.createElement("div");
+      list.className = "sound-list";
+      if (!page.sounds.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "No sounds yet · Add one below";
+        list.append(empty);
+      }
+      page.sounds.forEach((sound, soundIndex) => {
+        const row = document.createElement("div");
+        row.className = "sound-row";
+        const img = document.createElement("img");
+        img.alt = "";
+        img.src = "https://raw.githubusercontent.com/" + owner + "/" + repository + "/" + branch + "/" + sound.icon.split("/").map(encodeURIComponent).join("/");
+        const input = document.createElement("input");
+        input.value = sound.name;
+        input.maxLength = 42;
+        input.setAttribute("aria-label", "Sound name");
+        input.addEventListener("input", () => { sound.name = input.value; });
+        const actions = document.createElement("div");
+        actions.className = "row-actions";
+        const up = document.createElement("button");
+        up.className = "btn ghost small";
+        up.textContent = "↑";
+        up.title = "Move up";
+        up.disabled = soundIndex === 0;
+        up.addEventListener("click", () => {
+          [page.sounds[soundIndex - 1], page.sounds[soundIndex]] = [page.sounds[soundIndex], page.sounds[soundIndex - 1]];
+          render();
+        });
+        const down = document.createElement("button");
+        down.className = "btn ghost small";
+        down.textContent = "↓";
+        down.title = "Move down";
+        down.disabled = soundIndex === page.sounds.length - 1;
+        down.addEventListener("click", () => {
+          [page.sounds[soundIndex + 1], page.sounds[soundIndex]] = [page.sounds[soundIndex], page.sounds[soundIndex + 1]];
+          render();
+        });
+        const remove = document.createElement("button");
+        remove.className = "btn danger small";
+        remove.textContent = "×";
+        remove.title = "Remove from library";
+        remove.addEventListener("click", () => {
+          page.sounds.splice(soundIndex, 1);
+          render();
+        });
+        actions.append(up, down, remove);
+        row.append(img, input, actions);
+        list.append(row);
+      });
+      card.append(head, list);
+      pages.append(card);
+    });
+    const select = $("soundPage");
+    select.replaceChildren();
+    manifest.pages.forEach((page, index) => {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = page.name;
+      option.disabled = page.sounds.length >= 6;
+      select.append(option);
+    });
+    if (manifest.pages.every(page => page.sounds.length >= 6)) {
+      $("uploadSound").disabled = true;
+      setUploadStatus("All pages are full. Add another page first.");
+    } else {
+      $("uploadSound").disabled = false;
+    }
+  }
+  function svgToPNG(file) {
+    return new Promise((resolve, reject) => {
+      const objectURL = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = () => {
+        const maxSide = 512;
+        const ratio = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio));
+        const context = canvas.getContext("2d");
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(blob => {
+          URL.revokeObjectURL(objectURL);
+          if (blob) resolve(new File([blob], file.name.replace(/\.svg$/i, ".png"), { type: "image/png" }));
+          else reject(new Error("Could not convert the SVG icon."));
+        }, "image/png");
+      };
+      image.onerror = () => { URL.revokeObjectURL(objectURL); reject(new Error("The SVG icon could not be read.")); };
+      image.src = objectURL;
+    });
+  }
+  async function addSound(event) {
+    event.preventDefault();
+    if (busy) return;
+    const name = $("soundName").value.trim();
+    const audioFile = $("audioFile").files[0];
+    let iconFile = $("iconFile").files[0];
+    const pageIndex = Number($("soundPage").value);
+    if (!name || !audioFile || !iconFile || !manifest.pages[pageIndex]) return;
+    if (audioFile.size > 20 * 1024 * 1024 || iconFile.size > 5 * 1024 * 1024) {
+      setUploadStatus("Audio must be under 20 MB and icons under 5 MB.", "error");
+      return;
+    }
+    if (!/\.(mp3|m4a|wav|aac)$/i.test(audioFile.name)) {
+      setUploadStatus("Use an MP3, M4A, WAV or AAC audio file.", "error");
+      return;
+    }
+    if (/\.svg$/i.test(iconFile.name)) iconFile = await svgToPNG(iconFile);
+    if (!/^image\/png$/i.test(iconFile.type)) {
+      setUploadStatus("Choose a PNG or SVG icon.", "error");
+      return;
+    }
+    const page = manifest.pages[pageIndex];
+    if (page.sounds.length >= 6) {
+      setUploadStatus("That page already has six sounds. Add another page.", "error");
+      return;
+    }
+
+    busy = true;
+    $("uploadSound").disabled = true;
+    try {
+      setUploadStatus("Preparing files…");
+      const base = slugify(name);
+      const id = base + "-" + Date.now().toString(36);
+      const audioExt = audioFile.name.split(".").pop().toLowerCase();
+      const audioPath = "sounds/" + id + "." + audioExt;
+      const iconPath = "icons/" + id + ".png";
+      setUploadStatus("Uploading audio…");
+      await writeFile(audioPath, await fileBase64(audioFile), "Add sound audio: " + name);
+      setUploadStatus("Uploading icon…");
+      await writeFile(iconPath, await fileBase64(iconFile), "Add sound icon: " + name);
+      page.sounds.push({ id, name, audio: audioPath, icon: iconPath });
+      setUploadStatus("Updating sound library…");
+      await saveManifest();
+      $("addSoundForm").reset();
+      render();
+      setUploadStatus("Sound added successfully.", "success");
+    } catch (error) {
+      setUploadStatus(error.message, "error");
+    } finally {
+      busy = false;
+      $("uploadSound").disabled = false;
+    }
+  }
+  async function saveManifest() {
+    validateManifest();
+    const text = JSON.stringify(manifest, null, 2) + "\n";
+    const bytes = new TextEncoder().encode(text);
+    let binary = "";
+    bytes.forEach(byte => { binary += String.fromCharCode(byte); });
+    await writeFile("sounds.json", btoa(binary), "Update wristReact sound library");
+    $("libraryTitle").textContent = manifest.name || "Your sound library";
+    setStatus("Saved to GitHub successfully.", "success");
+  }
+  $("connect").addEventListener("click", connect);
+  $("addPage").addEventListener("click", () => {
+    if (!manifest) return;
+    const number = manifest.pages.length + 1;
+    manifest.pages.push({ id: "page-" + Date.now(), name: "Page " + number, sounds: [] });
+    render();
+  });
+  $("save").addEventListener("click", async () => {
+    if (busy || !manifest) return;
+    busy = true;
+    $("save").disabled = true;
+    try { await saveManifest(); }
+    catch (error) { setStatus(error.message, "error"); }
+    finally { busy = false; $("save").disabled = false; }
+  });
+  $("addSoundForm").addEventListener("submit", addSound);
+})();
+</script>
+</body>
+</html>
