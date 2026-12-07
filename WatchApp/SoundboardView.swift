@@ -51,7 +51,7 @@ struct SoundboardView: View {
         } message: {
             Text(audio.playbackError ?? "")
         }
-        .onChange(of: library.pages.map(\.id)) { _, pageIDs in
+        .onChange(of: library.pages.map(\\.id)) { _, pageIDs in
             if selectedPageID == nil {
                 selectedPageID = pageIDs.first
             }
@@ -98,7 +98,7 @@ struct SoundboardView: View {
                 ForEach(page.sounds) { sound in
                     SoundTile(sound: sound, page: page)
                 }
-                ForEach(0..<max(0, 6 - page.sounds.count), id: \.self) { _ in
+                ForEach(0..<max(0, 6 - page.sounds.count), id: \\.self) { _ in
                     RoundedRectangle(cornerRadius: 12)
                         .fill(Color.white.opacity(0.035))
                         .frame(height: 55)
@@ -126,16 +126,7 @@ private struct SoundTile: View {
 
     var body: some View {
         Button {
-            do {
-                let url = try library.localURL(for: sound.audio)
-                guard FileManager.default.fileExists(atPath: url.path) else {
-                    throw WristReactError.missingLocalFile
-                }
-                audio.playLocal(url: url, id: sound.id)
-            } catch {
-                audio.showError(error.localizedDescription)
-                WKInterfaceDevice.current().play(.failure)
-            }
+            playSound()
         } label: {
             VStack(spacing: 3) {
                 icon
@@ -159,19 +150,19 @@ private struct SoundTile: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Play \(sound.name)")
+        .accessibilityLabel("Play \\(sound.name)")
         .accessibilityHint("Plays this sound from the watch")
         .contextMenu {
             Section("Set as Favourite") {
-                ForEach(1...6, id: \.self) { slot in
-                    Button("Favourite \(slot)") {
+                ForEach(1...6, id: \\.self) { slot in
+                    Button("Favourite \\(slot)") {
                         favoriteSounds.setFavorite(sound, page: page, slot: slot, library: library)
                     }
                 }
             }
-            ForEach(1...6, id: \.self) { slot in
+            ForEach(1...6, id: \\.self) { slot in
                 if favoriteSounds.favorite(for: slot)?.id == sound.id {
-                    Button("Remove Favourite \(slot)", role: .destructive) {
+                    Button("Remove Favourite \\(slot)", role: .destructive) {
                         favoriteSounds.removeFavorite(slot: slot)
                     }
                 }
@@ -179,11 +170,32 @@ private struct SoundTile: View {
         }
     }
 
+    private func playSound() {
+        if sound.audio.hasPrefix("builtin:") {
+            audio.playBuiltIn(audioPath: sound.audio, id: sound.id)
+            return
+        }
+        do {
+            let url = try library.localURL(for: sound.audio)
+            guard FileManager.default.fileExists(atPath: url.path) else {
+                throw WristReactError.missingLocalFile
+            }
+            audio.playLocal(url: url, id: sound.id)
+        } catch {
+            audio.showError(error.localizedDescription)
+            WKInterfaceDevice.current().play(.failure)
+        }
+    }
+
     @ViewBuilder
     private var icon: some View {
-        if let url = try? library.localURL(for: sound.icon),
-           let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-           let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil) {
+        if sound.icon.hasPrefix("symbol:") {
+            Image(systemName: String(sound.icon.dropFirst("symbol:".count)))
+                .font(.system(size: 23, weight: .medium))
+                .foregroundStyle(.blue)
+        } else if let url = try? library.localURL(for: sound.icon),
+                  let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+                  let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil) {
             Image(decorative: cgImage, scale: 1)
                 .resizable()
                 .scaledToFit()
