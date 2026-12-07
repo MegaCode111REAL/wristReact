@@ -65,9 +65,6 @@ private struct FavoriteWidgetView: View {
                     .minimumScaleFactor(0.6)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .accessoryInline:
-            Label(favorite.name, systemImage: "waveform")
-                .lineLimit(1)
         default:
             HStack(spacing: 8) {
                 icon(for: favorite)
@@ -137,7 +134,7 @@ struct FavoriteSoundWidget: Widget {
         }
         .configurationDisplayName("Favourite Sound \(slot)")
         .description("Plays your number \(slot) favourite sound.")
-        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular])
     }
 }
 
