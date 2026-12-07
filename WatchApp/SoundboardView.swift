@@ -162,7 +162,7 @@ private struct SoundTile: View {
         .accessibilityLabel("Play \(sound.name)")
         .accessibilityHint("Plays this sound from the watch")
         .contextMenu {
-            Menu("Set as Favourite") {
+            Section("Set as Favourite") {
                 ForEach(1...6, id: \.self) { slot in
                     Button("Favourite \(slot)") {
                         favoriteSounds.setFavorite(sound, page: page, slot: slot, library: library)
