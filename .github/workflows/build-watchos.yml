@@ -5,18 +5,22 @@ on:
     branches: [main]
     paths:
       - "WatchApp/**"
+      - "WidgetExtension/**"
+      - "Shared/**"
       - "project.yml"
       - ".github/workflows/build-watchos.yml"
   pull_request:
     paths:
       - "WatchApp/**"
+      - "WidgetExtension/**"
+      - "Shared/**"
       - "project.yml"
       - ".github/workflows/build-watchos.yml"
   workflow_dispatch:
 
 jobs:
   build-watchos:
-    name: Build wristReact for watchOS Simulator
+    name: Build wristReact and watch widgets
     runs-on: macos-15
     steps:
       - name: Check out repository
@@ -36,7 +40,7 @@ jobs:
       - name: List generated schemes
         run: xcodebuild -list -project wristReact.xcodeproj
 
-      - name: Build watchOS app
+      - name: Build watchOS app and widget extension
         run: |
           xcodebuild \
             -project wristReact.xcodeproj \
