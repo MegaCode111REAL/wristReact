@@ -8,15 +8,46 @@ final class LibraryStore: ObservableObject {
     @Published var branch: String
     @Published var token: String
     @Published var isSyncing = false
-    @Published var status = "Connect a GitHub sound library"
+    @Published var status = "Built-in soundboard ready"
     @Published var errorMessage: String?
     @Published var lastSynced: Date?
 
     private let defaults = UserDefaults.standard
     private let libraryFolder: URL
 
-    var pages: [SoundPage] { library?.pages ?? [] }
-    var libraryName: String { library?.name ?? "wristReact" }
+    static let builtInLibrary = SoundLibrary(
+        version: 1,
+        name: "wristReact Classics",
+        pages: [
+            SoundPage(id: "builtin-reactions", name: "Reactions", sounds: [
+                SoundItem(id: "builtin-bruh", name: "Bruh", audio: "builtin:bruh", icon: "symbol:face.dashed"),
+                SoundItem(id: "builtin-oh-my-god", name: "Oh My God", audio: "builtin:oh-my-god", icon: "symbol:exclamationmark.bubble"),
+                SoundItem(id: "builtin-what-the-hell", name: "What the Hell", audio: "builtin:what-the-hell", icon: "symbol:questionmark.bubble"),
+                SoundItem(id: "builtin-hee-hee", name: "Hee Hee", audio: "builtin:hee-hee", icon: "symbol:face.smiling"),
+                SoundItem(id: "builtin-no-way", name: "No Way", audio: "builtin:no-way", icon: "symbol:hand.raised"),
+                SoundItem(id: "builtin-wow", name: "Wow", audio: "builtin:wow", icon: "symbol:sparkles")
+            ]),
+            SoundPage(id: "builtin-chaos", name: "Chaos", sounds: [
+                SoundItem(id: "builtin-alarm", name: "Alarm", audio: "builtin:alarm", icon: "symbol:alarm"),
+                SoundItem(id: "builtin-brain-fart", name: "Brain Fart", audio: "builtin:brain-fart", icon: "symbol:brain.head.profile"),
+                SoundItem(id: "builtin-oof", name: "Oof", audio: "builtin:oof", icon: "symbol:bolt"),
+                SoundItem(id: "builtin-gasp", name: "Gasp", audio: "builtin:gasp", icon: "symbol:wind"),
+                SoundItem(id: "builtin-laugh", name: "Laugh", audio: "builtin:laugh", icon: "symbol:face.smiling.inverse"),
+                SoundItem(id: "builtin-dramatic", name: "Dramatic", audio: "builtin:dramatic", icon: "symbol:theatermasks")
+            ]),
+            SoundPage(id: "builtin-misc", name: "Misc", sounds: [
+                SoundItem(id: "builtin-suspense", name: "Suspense", audio: "builtin:suspense", icon: "symbol:hourglass"),
+                SoundItem(id: "builtin-victory", name: "Victory", audio: "builtin:victory", icon: "symbol:trophy"),
+                SoundItem(id: "builtin-fail", name: "Fail", audio: "builtin:fail", icon: "symbol:xmark.circle"),
+                SoundItem(id: "builtin-silence", name: "Awkward Silence", audio: "builtin:silence", icon: "symbol:moon.zzz"),
+                SoundItem(id: "builtin-bruh-again", name: "Bruh Again", audio: "builtin:bruh-again", icon: "symbol:arrow.counterclockwise"),
+                SoundItem(id: "builtin-lets-go", name: "Let's Go", audio: "builtin:lets-go", icon: "symbol:flame")
+            ])
+        ]
+    )
+
+    var pages: [SoundPage] { library?.pages ?? Self.builtInLibrary.pages }
+    var libraryName: String { library?.name ?? Self.builtInLibrary.name }
     var shouldAutoSync: Bool {
         guard !repositoryInput.isEmpty else { return false }
         guard let lastSynced else { return true }
@@ -46,7 +77,7 @@ final class LibraryStore: ObservableObject {
         defaults.set(repositoryInput, forKey: "library.repository")
         defaults.set(self.branch, forKey: "library.branch")
         KeychainStore.saveToken(self.token)
-        status = "Repository saved"
+        status = repositoryInput.isEmpty ? "Built-in soundboard ready" : "Repository saved"
         errorMessage = nil
     }
 
@@ -89,11 +120,11 @@ final class LibraryStore: ObservableObject {
             var ids = Set<String>()
             for page in decoded.pages {
                 guard page.sounds.count <= 6 else {
-                    throw WristReactError.invalidManifest("Page “\(page.name)” has more than six sounds.")
+                    throw WristReactError.invalidManifest("Page “\\(page.name)” has more than six sounds.")
                 }
                 for sound in page.sounds {
                     guard ids.insert(sound.id).inserted else {
-                        throw WristReactError.invalidManifest("Duplicate sound ID: \(sound.id).")
+                        throw WristReactError.invalidManifest("Duplicate sound ID: \\(sound.id).")
                     }
                     guard GitHubClient.isSafeAssetPath(sound.audio),
                           GitHubClient.isSafeAssetPath(sound.icon) else {
@@ -103,8 +134,7 @@ final class LibraryStore: ObservableObject {
             }
 
             try FileManager.default.createDirectory(at: libraryFolder, withIntermediateDirectories: true)
-
-            let allSounds = decoded.pages.flatMap(\.sounds)
+            let allSounds = decoded.pages.flatMap(\\.sounds)
             let total = allSounds.count * 2
             var completed = 0
 
@@ -124,7 +154,7 @@ final class LibraryStore: ObservableObject {
                     )
                     try assetData.write(to: destination, options: .atomic)
                     completed += 1
-                    status = total == 0 ? "Finishing…" : "Downloading \(completed)/\(total)"
+                    status = total == 0 ? "Finishing…" : "Downloading \\(completed)/\\(total)"
                 }
             }
 
@@ -132,10 +162,10 @@ final class LibraryStore: ObservableObject {
             library = decoded
             lastSynced = Date()
             defaults.set(lastSynced, forKey: "library.lastSynced")
-            status = "\(decoded.name) · Synced"
+            status = "\\(decoded.name) · Synced"
         } catch {
             errorMessage = error.localizedDescription
-            status = "Sync failed"
+            status = library == nil ? "Built-in sounds available · Sync failed" : "Sync failed"
         }
     }
 
@@ -149,9 +179,10 @@ final class LibraryStore: ObservableObject {
         let manifest = libraryFolder.appendingPathComponent("sounds.json")
         guard let data = try? Data(contentsOf: manifest),
               let decoded = try? JSONDecoder().decode(SoundLibrary.self, from: data) else {
+            status = "Built-in soundboard ready"
             return
         }
         library = decoded
-        status = "Offline library ready"
+        status = "\\(decoded.name) · Offline"
     }
 }
