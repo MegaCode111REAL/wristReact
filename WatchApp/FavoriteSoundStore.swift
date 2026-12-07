@@ -34,7 +34,7 @@ final class FavoriteSoundStore: ObservableObject {
     func setFavorite(_ sound: SoundItem, page: SoundPage, slot: Int, library: LibraryStore) {
         guard (1...6).contains(slot) else { return }
         do {
-            let filename = sound.audio.hasPrefix("builtin:") ? "" : "favorite-\\(slot).png"
+            let filename = sound.audio.hasPrefix("builtin:") ? "" : "favorite-\(slot).png"
             if !sound.audio.hasPrefix("builtin:") {
                 let source = try library.localURL(for: sound.icon)
                 let folder = try widgetAssetsFolder()
@@ -70,7 +70,7 @@ final class FavoriteSoundStore: ObservableObject {
         favorites.removeAll { $0.slot == slot }
         if let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Self.appGroupID)?
             .appendingPathComponent("WidgetAssets", isDirectory: true) {
-            try? FileManager.default.removeItem(at: folder.appendingPathComponent("favorite-\\(slot).png"))
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent("favorite-\(slot).png"))
         }
         save()
     }
