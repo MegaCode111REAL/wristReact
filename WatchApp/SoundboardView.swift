@@ -5,15 +5,17 @@ import WatchKit
 struct SoundboardView: View {
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var audio: AudioPlayback
+    @Binding var selectedPageID: String?
 
     var body: some View {
         Group {
             if library.pages.isEmpty {
                 emptyLibrary
             } else {
-                TabView {
+                TabView(selection: $selectedPageID) {
                     ForEach(library.pages) { page in
                         pageView(page)
+                            .tag(Optional(page.id))
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: .automatic))
@@ -48,6 +50,11 @@ struct SoundboardView: View {
             Button("OK", role: .cancel) { audio.clearError() }
         } message: {
             Text(audio.playbackError ?? "")
+        }
+        .onChange(of: library.pages.map(\.id)) { _, pageIDs in
+            if selectedPageID == nil {
+                selectedPageID = pageIDs.first
+            }
         }
     }
 
@@ -89,7 +96,7 @@ struct SoundboardView: View {
 
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 7), GridItem(.flexible(), spacing: 7)], spacing: 7) {
                 ForEach(page.sounds) { sound in
-                    SoundTile(sound: sound)
+                    SoundTile(sound: sound, page: page)
                 }
                 ForEach(0..<max(0, 6 - page.sounds.count), id: \.self) { _ in
                     RoundedRectangle(cornerRadius: 12)
@@ -113,7 +120,9 @@ struct SoundboardView: View {
 private struct SoundTile: View {
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var audio: AudioPlayback
+    @EnvironmentObject private var favoriteSounds: FavoriteSoundStore
     let sound: SoundItem
+    let page: SoundPage
 
     var body: some View {
         Button {
@@ -152,6 +161,22 @@ private struct SoundTile: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Play \(sound.name)")
         .accessibilityHint("Plays this sound from the watch")
+        .contextMenu {
+            Menu("Set as Favourite") {
+                ForEach(1...6, id: \.self) { slot in
+                    Button("Favourite \(slot)") {
+                        favoriteSounds.setFavorite(sound, page: page, slot: slot, library: library)
+                    }
+                }
+            }
+            ForEach(1...6, id: \.self) { slot in
+                if favoriteSounds.favorite(for: slot)?.id == sound.id {
+                    Button("Remove Favourite \(slot)", role: .destructive) {
+                        favoriteSounds.removeFavorite(slot: slot)
+                    }
+                }
+            }
+        }
     }
 
     @ViewBuilder
