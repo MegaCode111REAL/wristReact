@@ -1,4 +1,5 @@
 import AVFoundation
+import Combine
 import Foundation
 import WatchKit
 
@@ -8,7 +9,6 @@ final class AudioPlayback: ObservableObject {
     @Published private(set) var playbackError: String?
 
     private var localPlayer: AVAudioPlayer?
-    private var streamPlayer: AVPlayer?
 
     private func prepareAudioSession() {
         do {
@@ -37,22 +37,17 @@ final class AudioPlayback: ObservableObject {
         }
     }
 
-    func playStream(url: URL, id: String) {
-        stop()
-        prepareAudioSession()
-        let player = AVPlayer(url: url)
-        streamPlayer = player
-        playingID = id
+    func showError(_ message: String) {
+        playbackError = message
+    }
+
+    func clearError() {
         playbackError = nil
-        player.play()
-        WKInterfaceDevice.current().play(.click)
     }
 
     func stop() {
         localPlayer?.stop()
         localPlayer = nil
-        streamPlayer?.pause()
-        streamPlayer = nil
         playingID = nil
     }
 }
