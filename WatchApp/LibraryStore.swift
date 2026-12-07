@@ -1,0 +1,152 @@
+import Foundation
+import SwiftUI
+
+@MainActor
+final class LibraryStore: ObservableObject {
+    @Published private(set) var library: SoundLibrary?
+    @Published var repositoryInput: String
+    @Published var branch: String
+    @Published var token: String
+    @Published var isSyncing = false
+    @Published var status = "Connect a GitHub sound library"
+    @Published var errorMessage: String?
+    @Published var lastSynced: Date?
+
+    private let defaults = UserDefaults.standard
+    private let libraryFolder: URL
+
+    var pages: [SoundPage] { library?.pages ?? [] }
+    var libraryName: String { library?.name ?? "wristReact" }
+
+    init() {
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        libraryFolder = documents.appendingPathComponent("SoundLibrary", isDirectory: true)
+        repositoryInput = UserDefaults.standard.string(forKey: "library.repository") ?? ""
+        branch = UserDefaults.standard.string(forKey: "library.branch") ?? "main"
+        token = KeychainStore.readToken()
+        loadCachedLibrary()
+    }
+
+    func configure(repository: String, branch: String, token: String) {
+        repositoryInput = repository.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.branch = branch.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "main" : branch.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.token = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        defaults.set(repositoryInput, forKey: "library.repository")
+        defaults.set(self.branch, forKey: "library.branch")
+        KeychainStore.saveToken(self.token)
+        status = "Repository saved"
+        errorMessage = nil
+    }
+
+    func sync() async {
+        guard !isSyncing else { return }
+        let pieces = repositoryInput.split(separator: "/", omittingEmptySubsequences: false)
+        guard pieces.count == 2 else {
+            errorMessage = WristReactError.invalidRepository.localizedDescription
+            return
+        }
+
+        let owner = String(pieces[0])
+        let repository = String(pieces[1])
+        isSyncing = true
+        errorMessage = nil
+        status = "Checking GitHub…"
+        defer { isSyncing = false }
+
+        do {
+            let data = try await GitHubClient.fetchManifest(
+                owner: owner,
+                repository: repository,
+                branch: branch,
+                token: token
+            )
+            let decoded: SoundLibrary
+            do {
+                decoded = try JSONDecoder().decode(SoundLibrary.self, from: data)
+            } catch {
+                throw WristReactError.invalidManifest(error.localizedDescription)
+            }
+
+            guard decoded.version == 1 else {
+                throw WristReactError.invalidManifest("Unsupported version. Expected version 1.")
+            }
+            guard !decoded.pages.isEmpty else {
+                throw WristReactError.invalidManifest("Add at least one page.")
+            }
+
+            var ids = Set<String>()
+            for page in decoded.pages {
+                guard page.sounds.count <= 6 else {
+                    throw WristReactError.invalidManifest("Page “\(page.name)” has more than six sounds.")
+                }
+                for sound in page.sounds {
+                    guard ids.insert(sound.id).inserted else {
+                        throw WristReactError.invalidManifest("Duplicate sound ID: \(sound.id).")
+                    }
+                    guard GitHubClient.isSafeAssetPath(sound.audio),
+                          GitHubClient.isSafeAssetPath(sound.icon) else {
+                        throw WristReactError.invalidAssetPath
+                    }
+                }
+            }
+
+            try FileManager.default.createDirectory(at: libraryFolder, withIntermediateDirectories: true)
+
+            let allSounds = decoded.pages.flatMap(\.sounds)
+            let total = allSounds.count * 2
+            var completed = 0
+
+            for sound in allSounds {
+                for assetPath in [sound.audio, sound.icon] {
+                    let data = try await GitHubClient.downloadAsset(
+                        path: assetPath,
+                        owner: owner,
+                        repository: repository,
+                        branch: branch,
+                        token: token
+                    )
+                    let destination = try localURL(for: assetPath)
+                    try FileManager.default.createDirectory(
+                        at: destination.deletingLastPathComponent(),
+                        withIntermediateDirectories: true
+                    )
+                    try data.write(to: destination, options: .atomic)
+                    completed += 1
+                    status = total == 0 ? "Finishing…" : "Downloading \(completed)/\(total)"
+                }
+            }
+
+            try data.write(to: libraryFolder.appendingPathComponent("sounds.json"), options: .atomic)
+            library = decoded
+            lastSynced = Date()
+            defaults.set(lastSynced, forKey: "library.lastSynced")
+            status = "\(decoded.name) · Synced"
+        } catch {
+            errorMessage = error.localizedDescription
+            status = "Sync failed"
+        }
+    }
+
+    func localURL(for path: String) throws -> URL {
+        guard GitHubClient.isSafeAssetPath(path) else { throw WristReactError.invalidAssetPath }
+        return libraryFolder.appendingPathComponent(path)
+    }
+
+    func isDownloaded(_ sound: SoundItem) -> Bool {
+        guard let audioURL = try? localURL(for: sound.audio),
+              let iconURL = try? localURL(for: sound.icon) else { return false }
+        return FileManager.default.fileExists(atPath: audioURL.path)
+            && FileManager.default.fileExists(atPath: iconURL.path)
+    }
+
+    private func loadCachedLibrary() {
+        lastSynced = defaults.object(forKey: "library.lastSynced") as? Date
+        let manifest = libraryFolder.appendingPathComponent("sounds.json")
+        guard let data = try? Data(contentsOf: manifest),
+              let decoded = try? JSONDecoder().decode(SoundLibrary.self, from: data) else {
+            return
+        }
+        library = decoded
+        status = "Offline library ready"
+    }
+}
