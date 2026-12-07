@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "name": "My wristReact Library",
+  "pages": [
+    {
+      "id": "page-1",
+      "name": "Sounds",
+      "sounds": []
+    }
+  ]
+}
