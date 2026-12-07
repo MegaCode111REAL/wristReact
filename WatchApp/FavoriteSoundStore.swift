@@ -34,17 +34,19 @@ final class FavoriteSoundStore: ObservableObject {
     func setFavorite(_ sound: SoundItem, page: SoundPage, slot: Int, library: LibraryStore) {
         guard (1...6).contains(slot) else { return }
         do {
-            let source = try library.localURL(for: sound.icon)
-            let folder = try widgetAssetsFolder()
-            let filename = "favorite-\(slot).png"
-            let destination = folder.appendingPathComponent(filename)
-            guard FileManager.default.fileExists(atPath: source.path) else {
-                throw WristReactError.missingLocalFile
+            let filename = sound.audio.hasPrefix("builtin:") ? "" : "favorite-\\(slot).png"
+            if !sound.audio.hasPrefix("builtin:") {
+                let source = try library.localURL(for: sound.icon)
+                let folder = try widgetAssetsFolder()
+                let destination = folder.appendingPathComponent(filename)
+                guard FileManager.default.fileExists(atPath: source.path) else {
+                    throw WristReactError.missingLocalFile
+                }
+                if FileManager.default.fileExists(atPath: destination.path) {
+                    try FileManager.default.removeItem(at: destination)
+                }
+                try FileManager.default.copyItem(at: source, to: destination)
             }
-            if FileManager.default.fileExists(atPath: destination.path) {
-                try FileManager.default.removeItem(at: destination)
-            }
-            try FileManager.default.copyItem(at: source, to: destination)
 
             let snapshot = WidgetFavoriteSnapshot(
                 slot: slot,
@@ -68,7 +70,7 @@ final class FavoriteSoundStore: ObservableObject {
         favorites.removeAll { $0.slot == slot }
         if let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Self.appGroupID)?
             .appendingPathComponent("WidgetAssets", isDirectory: true) {
-            try? FileManager.default.removeItem(at: folder.appendingPathComponent("favorite-\(slot).png"))
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent("favorite-\\(slot).png"))
         }
         save()
     }
