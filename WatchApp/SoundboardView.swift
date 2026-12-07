@@ -21,6 +21,17 @@ struct SoundboardView: View {
         }
         .navigationTitle(library.libraryName)
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                if audio.playingID != nil {
+                    Button {
+                        audio.stop()
+                        WKInterfaceDevice.current().play(.click)
+                    } label: {
+                        Image(systemName: "stop.fill")
+                    }
+                    .accessibilityLabel("Stop sound")
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {
                     SettingsView()
