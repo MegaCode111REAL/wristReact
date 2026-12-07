@@ -1,3 +1,4 @@
+import ImageIO
 import SwiftUI
 import WidgetKit
 
@@ -91,20 +92,28 @@ private struct FavoriteWidgetView: View {
 
     @ViewBuilder
     private func icon(for favorite: WidgetFavoriteSnapshot) -> some View {
-        if let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.megacode111real.wristreact")?
-            .appendingPathComponent("WidgetAssets", isDirectory: true)
-            .appendingPathComponent(favorite.iconFilename),
-           let image = UIImage(contentsOfFile: url.path) {
-            Image(uiImage: image)
-                .resizable()
-                .scaledToFit()
+        if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.megacode111real.wristreact") {
+            let url = container.appendingPathComponent("WidgetAssets", isDirectory: true)
+                .appendingPathComponent(favorite.iconFilename)
+            if let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+               let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil) {
+                Image(decorative: cgImage, scale: 1)
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                fallbackIcon
+            }
         } else {
-            Image(systemName: "waveform")
-                .resizable()
-                .scaledToFit()
-                .foregroundStyle(.blue)
-                .padding(4)
+            fallbackIcon
         }
+    }
+
+    private var fallbackIcon: some View {
+        Image(systemName: "waveform")
+            .resizable()
+            .scaledToFit()
+            .foregroundStyle(.blue)
+            .padding(4)
     }
 
     private var emptyContent: some View {
