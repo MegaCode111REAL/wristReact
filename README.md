@@ -49,6 +49,18 @@ Each page contains up to six sounds. The watch lays them out in two columns and 
 
 The app does not require an iPhone companion app. It uses watchOS networking directly.
 
+## Siri voice control
+
+wristReact exposes an App Shortcut for playing sounds by name. After installing or updating the watch app, try:
+
+- “Siri, sound Bruh in wristReact”
+- “Siri, play Alarm in wristReact”
+- “Siri, in wristReact, sound Brain Fart”
+
+Siri can resolve names from the built-in soundboard or the currently synced GitHub library. Custom sounds must already be downloaded to the watch. The action opens wristReact and starts playback directly on the watch.
+
+wristReact uses the playback audio-session category while a sound is playing, then deactivates its audio session when playback finishes so other audio can resume. watchOS does not provide third-party apps with a public API to switch Silent Mode or Theater Mode off and restore their previous settings. Those system modes are therefore left unchanged; actual audibility remains subject to watchOS settings and output routing.
+
 ## Favourite sound widgets
 
 1. Open a soundboard page.
