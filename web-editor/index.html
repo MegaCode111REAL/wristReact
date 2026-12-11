@@ -281,13 +281,19 @@
         branchExists = branches.some(item => item.name === branch);
         if (!branchExists) throw new Error("Branch “" + branch + "” does not exist in this repository. Choose an existing branch.");
       }
-      try {
-        const file = await readFile("sounds.json");
-        manifest = JSON.parse(file.text);
-      } catch (error) {
-        if (!String(error.message).includes("Not Found")) throw error;
+      if (branchExists) {
+        try {
+          const file = await readFile("sounds.json");
+          manifest = JSON.parse(file.text);
+        } catch (error) {
+          if (error.status !== 404) throw error;
+          manifest = { version: 1, name: "My wristReact Library", pages: [{ id: "page-1", name: "Sounds", sounds: [] }] };
+          setStatus("No sounds.json found. A new starter library is ready; save it to create the file.", "success");
+        }
+      } else {
+        // An empty repository has no branch or files to read yet.
         manifest = { version: 1, name: "My wristReact Library", pages: [{ id: "page-1", name: "Sounds", sounds: [] }] };
-        setStatus("No sounds.json found. A new starter library is ready; save it to create the file.", "success");
+        setStatus("Empty repository detected. Your new library is ready to build.", "success");
       }
       validateManifest();
       $("workspace").style.display = "block";
