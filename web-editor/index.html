@@ -74,7 +74,7 @@
 
     <section class="panel">
       <h2>Connect your GitHub repository</h2>
-      <p class="hint">The editor writes your library directly to GitHub. Your token stays in this browser tab and is never saved.</p>
+      <p class="hint">The editor writes your library directly to GitHub. Repository, branch and token are remembered in browser cookies and refreshed every 10 seconds.</p>
       <div class="fields">
         <div>
           <label for="repo">REPOSITORY</label>
@@ -149,6 +149,30 @@
   let manifest = null;
   let busy = false;
   let branchExists = false;
+
+  // Convenience persistence: cookies are intentionally readable by this page.
+  // Do not use this on a shared or untrusted device.
+  const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
+  function setCookie(name, value) {
+    document.cookie = name + "=" + encodeURIComponent(value) + "; Max-Age=" + COOKIE_MAX_AGE + "; Path=/; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
+  }
+  function getCookie(name) {
+    const prefix = name + "=";
+    const item = document.cookie.split("; ").find(part => part.startsWith(prefix));
+    if (!item) return "";
+    try { return decodeURIComponent(item.slice(prefix.length)); } catch { return ""; }
+  }
+  function saveConnectionCookies() {
+    setCookie("wristreact_repo", $("repo").value.trim());
+    setCookie("wristreact_branch", $("branch").value.trim() || "main");
+    setCookie("wristreact_token", $("token").value.trim());
+  }
+  function loadConnectionCookies() {
+    $("repo").value = getCookie("wristreact_repo");
+    $("branch").value = getCookie("wristreact_branch") || "main";
+    $("token").value = getCookie("wristreact_token");
+    return Boolean($("repo").value && $("token").value);
+  }
 
   function setStatus(message, kind = "") {
     $("connectionStatus").textContent = message;
@@ -511,7 +535,16 @@
     $("libraryTitle").textContent = manifest.name || "Your sound library";
     setStatus("Saved to GitHub successfully.", "success");
   }
-  $("connect").addEventListener("click", connect);
+  // Persist the connection details regularly and restore them on every visit.
+  loadConnectionCookies();
+  window.setInterval(saveConnectionCookies, 10000);
+  window.addEventListener("beforeunload", saveConnectionCookies);
+  $("repo").addEventListener("change", saveConnectionCookies);
+  $("branch").addEventListener("change", saveConnectionCookies);
+  $("token").addEventListener("change", saveConnectionCookies);
+  $("connect").addEventListener("click", () => { saveConnectionCookies(); connect(); });
+  // Reconnect automatically when a complete saved connection is available.
+  if ($("repo").value && $("token").value) connect();
   $("addPage").addEventListener("click", () => {
     if (!manifest) return;
     const name = prompt("Name your new page:");
