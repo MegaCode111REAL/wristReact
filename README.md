@@ -32,7 +32,7 @@ project.yml               XcodeGen project definition
 
 ## Sound library format
 
-A library repository must contain a sounds.json file at its root. See sample-library/sounds.json for the format.
+After the first save, a library repository contains a sounds.json file at its root. The web editor creates this manifest automatically when you connect an empty repository, so you do not need to add placeholder files or folders first. See sample-library/sounds.json for the format.
 
 Paths in the manifest are relative to the repository root. Keep audio files reasonably small for watch storage and network downloads. Icons should be PNG. The web editor accepts PNG and SVG; SVG uploads are rasterised to PNG before being committed.
 
@@ -87,7 +87,8 @@ To edit a library:
 1. Enter your library repository and branch.
 2. Create a fine-grained GitHub personal access token with Contents: read and write access to that repository.
 3. Paste the token into the editor. It is kept in memory only and is not saved to browser storage.
-4. Load the existing library, add pages and sounds, choose audio and PNG/SVG icons, then save.
+4. Connect an existing GitHub repository. If it has no sounds.json, the editor creates a blank starter library automatically, including support for repositories with no commits yet.
+5. Add pages with your own names, upload audio and optional PNG/SVG icons, name each sound, and choose its page. You can rename pages, move sounds between pages, reorder them, and remove items before saving.
 
 The editor commits media first and updates sounds.json last, so the manifest does not point to files that have not uploaded yet. The GitHub Contents API is used; keep uploads under 20 MB each.
 
