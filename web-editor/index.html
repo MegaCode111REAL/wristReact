@@ -44,7 +44,7 @@
     .page-head input{font-weight:750;background:#0b1526}
     .page-head .btn{flex:none}
     .sound-list{display:grid;gap:8px}
-    .sound-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:9px;background:#0b1526;border:1px solid #1f304a;border-radius:11px;padding:8px}
+    .sound-row{display:grid;grid-template-columns:42px minmax(0,1fr) 112px auto;align-items:center;gap:9px;background:#0b1526;border:1px solid #1f304a;border-radius:11px;padding:8px}.sound-row select{padding:7px 6px;font-size:11px}
     .sound-row img{width:38px;height:38px;object-fit:contain;border-radius:8px;background:#172642}
     .sound-row input{padding:8px 9px;font-size:13px}
     .row-actions{display:flex;gap:4px}
@@ -98,6 +98,7 @@
         <div>
           <h2 id="libraryTitle">Your sound library</h2>
           <div class="subtitle" id="repoLabel"></div>
+          <div class="subtitle">Build your pages visually. A missing sounds.json is created automatically.</div>
         </div>
         <div class="toolbar-actions">
           <button class="btn secondary" id="addPage">＋ Add page</button>
@@ -108,7 +109,7 @@
 
       <section class="panel" style="margin-top:18px">
         <h2>Add a sound</h2>
-        <p class="hint">Choose an audio file and a PNG or SVG icon. SVG files are converted to PNG before upload so the watch can display them.</p>
+        <p class="hint">Upload an audio file and optionally add a PNG or SVG icon. SVG files are converted to PNG for the watch. Each page holds up to six sounds.</p>
         <form id="addSoundForm">
           <div class="add-grid">
             <div>
@@ -125,7 +126,7 @@
             </div>
             <div class="filebox">
               <label for="iconFile">ICON (PNG OR SVG)</label>
-              <input id="iconFile" type="file" accept=".png,.svg,image/png,image/svg+xml" required>
+              <input id="iconFile" type="file" accept=".png,.svg,image/png,image/svg+xml">
             </div>
             <div class="wide">
               <button class="btn" type="submit" id="uploadSound">Upload sound</button>
@@ -147,6 +148,7 @@
   let branch = "main";
   let manifest = null;
   let busy = false;
+  let branchExists = false;
 
   function setStatus(message, kind = "") {
     $("connectionStatus").textContent = message;
@@ -181,7 +183,9 @@
     try { data = text ? JSON.parse(text) : {}; } catch {}
     if (!response.ok) {
       const message = data.message || ("GitHub returned HTTP " + response.status);
-      throw new Error(message);
+      const error = new Error(message);
+      error.status = response.status;
+      throw error;
     }
     return data;
   }
@@ -205,19 +209,26 @@
   }
   async function writeFile(path, contentBase64, message) {
     let sha;
-    try {
-      const existing = await request("/contents/" + path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(branch));
-      sha = existing.sha;
-    } catch (error) {
-      if (!String(error.message).includes("Not Found")) throw error;
+    const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+    if (branchExists) {
+      try {
+        const existing = await request("/contents/" + encodedPath + "?ref=" + encodeURIComponent(branch));
+        sha = existing.sha;
+      } catch (error) {
+        if (error.status !== 404) throw error;
+      }
     }
-    const body = { message, content: contentBase64, branch };
+    const body = { message, content: contentBase64 };
+    // GitHub requires branch to be omitted for the first commit in an empty repository.
+    if (branchExists) body.branch = branch;
     if (sha) body.sha = sha;
-    return request("/contents/" + path.split("/").map(encodeURIComponent).join("/"), {
+    const result = await request("/contents/" + encodedPath, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body)
     });
+    branchExists = true;
+    return result;
   }
   function slugify(value) {
     return value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "sound";
@@ -237,7 +248,7 @@
         throw new Error("Every page needs a name and no more than six sounds.");
       }
       for (const sound of page.sounds) {
-        if (!sound.id || !sound.name || !safePath(sound.audio) || !safePath(sound.icon)) {
+        if (!sound.id || !sound.name || !safePath(sound.audio) || !(sound.icon.startsWith("symbol:") || safePath(sound.icon))) {
           throw new Error("A sound has missing details or an invalid asset path.");
         }
         if (ids.has(sound.id)) throw new Error("Duplicate sound ID: " + sound.id);
@@ -260,6 +271,16 @@
       setStatus("Checking repository access…");
       const repoInfo = await request("");
       if (repoInfo.permissions && repoInfo.permissions.push === false) throw new Error("Your token does not have write access to this repository.");
+      let branches = [];
+      try { branches = await request("/branches?per_page=100"); }
+      catch (error) { if (error.status !== 409) throw error; }
+      if (!Array.isArray(branches) || branches.length === 0) {
+        branchExists = false;
+        branch = repoInfo.default_branch || branch;
+      } else {
+        branchExists = branches.some(item => item.name === branch);
+        if (!branchExists) throw new Error("Branch “" + branch + "” does not exist in this repository. Choose an existing branch.");
+      }
       try {
         const file = await readFile("sounds.json");
         manifest = JSON.parse(file.text);
@@ -320,12 +341,31 @@
         row.className = "sound-row";
         const img = document.createElement("img");
         img.alt = "";
-        img.src = "https://raw.githubusercontent.com/" + owner + "/" + repository + "/" + branch + "/" + sound.icon.split("/").map(encodeURIComponent).join("/");
+        img.src = sound.icon.startsWith("symbol:")
+          ? "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#172642"/><text x="32" y="44" text-anchor="middle" font-size="40" fill="#8eafff">♫</text></svg>')
+          : "https://raw.githubusercontent.com/" + owner + "/" + repository + "/" + branch + "/" + sound.icon.split("/").map(encodeURIComponent).join("/");
         const input = document.createElement("input");
         input.value = sound.name;
         input.maxLength = 42;
         input.setAttribute("aria-label", "Sound name");
         input.addEventListener("input", () => { sound.name = input.value; });
+        const move = document.createElement("select");
+        move.setAttribute("aria-label", "Move sound to page");
+        manifest.pages.forEach((targetPage, targetIndex) => {
+          const option = document.createElement("option");
+          option.value = String(targetIndex);
+          option.textContent = targetPage.name;
+          option.selected = targetPage.id === page.id;
+          move.append(option);
+        });
+        move.addEventListener("change", () => {
+          const target = manifest.pages[Number(move.value)];
+          if (!target || target.id === page.id) return;
+          if (target.sounds.length >= 6) { alert("That page already has six sounds. Choose another page or add a new one."); render(); return; }
+          page.sounds.splice(soundIndex, 1);
+          target.sounds.push(sound);
+          render();
+        });
         const actions = document.createElement("div");
         actions.className = "row-actions";
         const up = document.createElement("button");
@@ -355,7 +395,7 @@
           render();
         });
         actions.append(up, down, remove);
-        row.append(img, input, actions);
+        row.append(img, input, move, actions);
         list.append(row);
       });
       card.append(head, list);
@@ -407,8 +447,8 @@
     const audioFile = $("audioFile").files[0];
     let iconFile = $("iconFile").files[0];
     const pageIndex = Number($("soundPage").value);
-    if (!name || !audioFile || !iconFile || !manifest.pages[pageIndex]) return;
-    if (audioFile.size > 20 * 1024 * 1024 || iconFile.size > 5 * 1024 * 1024) {
+    if (!name || !audioFile || !manifest.pages[pageIndex]) return;
+    if (audioFile.size > 20 * 1024 * 1024 || (iconFile && iconFile.size > 5 * 1024 * 1024)) {
       setUploadStatus("Audio must be under 20 MB and icons under 5 MB.", "error");
       return;
     }
@@ -416,8 +456,8 @@
       setUploadStatus("Use an MP3, M4A, WAV or AAC audio file.", "error");
       return;
     }
-    if (/\.svg$/i.test(iconFile.name)) iconFile = await svgToPNG(iconFile);
-    if (!/^image\/png$/i.test(iconFile.type)) {
+    if (iconFile && /\.svg$/i.test(iconFile.name)) iconFile = await svgToPNG(iconFile);
+    if (iconFile && !/^image\/png$/i.test(iconFile.type)) {
       setUploadStatus("Choose a PNG or SVG icon.", "error");
       return;
     }
@@ -435,11 +475,13 @@
       const id = base + "-" + Date.now().toString(36);
       const audioExt = audioFile.name.split(".").pop().toLowerCase();
       const audioPath = "sounds/" + id + "." + audioExt;
-      const iconPath = "icons/" + id + ".png";
+      const iconPath = iconFile ? "icons/" + id + ".png" : "symbol:waveform";
       setUploadStatus("Uploading audio…");
       await writeFile(audioPath, await fileBase64(audioFile), "Add sound audio: " + name);
-      setUploadStatus("Uploading icon…");
-      await writeFile(iconPath, await fileBase64(iconFile), "Add sound icon: " + name);
+      if (iconFile) {
+        setUploadStatus("Uploading icon…");
+        await writeFile(iconPath, await fileBase64(iconFile), "Add sound icon: " + name);
+      }
       page.sounds.push({ id, name, audio: audioPath, icon: iconPath });
       setUploadStatus("Updating sound library…");
       await saveManifest();
@@ -466,8 +508,13 @@
   $("connect").addEventListener("click", connect);
   $("addPage").addEventListener("click", () => {
     if (!manifest) return;
-    const number = manifest.pages.length + 1;
-    manifest.pages.push({ id: "page-" + Date.now(), name: "Page " + number, sounds: [] });
+    const name = prompt("Name your new page:");
+    if (name === null) return;
+    const cleanName = name.trim();
+    if (!cleanName) { alert("Enter a page name."); return; }
+    if (cleanName.length > 32) { alert("Page names must be 32 characters or fewer."); return; }
+    if (manifest.pages.some(page => page.name.toLowerCase() === cleanName.toLowerCase())) { alert("A page with that name already exists."); return; }
+    manifest.pages.push({ id: "page-" + Date.now(), name: cleanName, sounds: [] });
     render();
   });
   $("save").addEventListener("click", async () => {
